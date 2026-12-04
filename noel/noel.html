@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cây Thông Noel 3D Chân Thực</title>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: radial-gradient(circle at center, #0f172a 0%, #02040a 100%);
+      }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  </head>
+  <body>
+    <script>
+      window.onload = function () {
+        // 1. Khởi tạo Scene, Camera, Renderer
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x050914, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(
+          45,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          1000,
+        );
+        camera.position.set(0, 14, 34);
+        camera.lookAt(0, 10, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        // 2. Hệ thống ánh sáng
+        const ambientLight = new THREE.AmbientLight(0x1e293b, 1.8);
+        scene.add(ambientLight);
+
+        const moonLight = new THREE.DirectionalLight(0x93c5fd, 1.2);
+        moonLight.position.set(15, 30, 20);
+        moonLight.castShadow = true;
+        moonLight.shadow.mapSize.set(2048, 2048);
+        moonLight.shadow.camera.left = -36;
+        moonLight.shadow.camera.right = 36;
+        moonLight.shadow.camera.top = 36;
+        moonLight.shadow.camera.bottom = -36;
+        moonLight.shadow.camera.near = 0.5;
+        moonLight.shadow.camera.far = 100;
+        moonLight.shadow.bias = -0.00015;
+        moonLight.shadow.normalBias = 0.03;
+        moonLight.shadow.radius = 3;
+        moonLight.shadow.camera.updateProjectionMatrix();
+        scene.add(moonLight);
+
+        const treeGlow = new THREE.PointLight(0xffaa00, 2.5, 25);
+        treeGlow.position.set(0, 10, 0);
+        scene.add(treeGlow);
+
+        const treeGroup = new THREE.Group();
+        scene.add(treeGroup);
+
+        // 3. Mặt đất phủ tuyết
+        const snowCanvas = document.createElement("canvas");
+        snowCanvas.width = 512;
+        snowCanvas.height = 512;
+        const snowContext = snowCanvas.getContext("2d");
+        const snowPixels = snowContext.createImageData(512, 512);
+        for (let i = 0; i < snowPixels.data.length; i += 4) {
+          const grain = 128 + Math.random() * 48;
+          snowPixels.data[i] = grain;
+          snowPixels.data[i + 1] = grain;
+          snowPixels.data[i + 2] = grain;
+          snowPixels.data[i + 3] = 255;
+        }
+        snowContext.putImageData(snowPixels, 0, 0);
+
+        const snowTexture = new THREE.CanvasTexture(snowCanvas);
+        snowTexture.wrapS = THREE.RepeatWrapping;
+        snowTexture.wrapT = THREE.RepeatWrapping;
+        snowTexture.repeat.set(4, 4);
+
+        const groundGeo = new THREE.CylinderGeometry(28, 28, 1, 128);
+        const groundMat = new THREE.MeshStandardMaterial({
+          color: 0xeaf4ff,
+          roughness: 0.96,
+          bumpMap: snowTexture,
+          bumpScale: 0.035,
+        });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.position.y = -0.5;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        const driftGeometry = new THREE.SphereGeometry(1, 32, 20);
+        const driftMaterial = new THREE.MeshStandardMaterial({
+          color: 0xf1f7ff,
+          roughness: 0.98,
+          bumpMap: snowTexture,
+          bumpScale: 0.04,
+        });
+        const driftShapes = [
+          [-3.5, 4.5, 3.2, 2.2, 0.34],
+          [3.8, 4.2, 3, 2.1, 0.32],
+          [-6.5, 2.2, 2.8, 2, 0.3],
+          [6.8, 2.5, 2.9, 2.1, 0.32],
+          [-4.8, 8, 3.6, 2.4, 0.4],
+          [4.7, 8.5, 3.4, 2.3, 0.38],
+          [-9.5, 7, 3.5, 2.5, 0.36],
+          [9.2, 8, 3.7, 2.6, 0.4],
+          [-8, 13, 3.4, 2.3, 0.34],
+          [7.5, 14, 3.8, 2.6, 0.42],
+          [-13, 3, 3.4, 2.5, 0.38],
+          [13, 4, 3.6, 2.6, 0.4],
+          [-15, 11, 3.6, 2.5, 0.36],
+          [14, 12, 3.8, 2.7, 0.42],
+          [-4, 18, 3.7, 2.5, 0.4],
+          [3, 19, 3.5, 2.4, 0.36],
+          [-18, 2, 3.2, 2.4, 0.34],
+          [18, 3, 3.4, 2.5, 0.38],
+          [-11, 20, 3.5, 2.5, 0.36],
+          [11, 21, 3.6, 2.5, 0.4],
+          [0, 23, 3.8, 2.7, 0.42],
+        ];
+        for (const [x, z, width, depth, height] of driftShapes) {
+          const drift = new THREE.Mesh(driftGeometry, driftMaterial);
+          drift.position.set(x, height * 0.45, z);
+          drift.scale.set(width, height, depth);
+          drift.rotation.y = Math.random() * Math.PI;
+          drift.receiveShadow = true;
+          scene.add(drift);
+        }
+
+        // 4. Thân cây gỗ
+        const trunkGeo = new THREE.CylinderGeometry(0.6, 1.3, 6, 16);
+        const trunkMat = new THREE.MeshStandardMaterial({
+          color: 0x3e2723,
+          roughness: 0.95,
+        });
+        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+        trunk.position.y = 3;
+        trunk.castShadow = true;
+        treeGroup.add(trunk);
+
+        // 5. Tạo tán lá thông tự nhiên
+        const leafColors = [0x0b3d18, 0x115222, 0x16692c, 0x072b10];
+        const tiers = 26;
+
+        for (let t = 0; t < tiers; t++) {
+          const progress = t / tiers;
+          const y = 3.5 + progress * 16.5;
+          const maxRadius = (1 - progress) * 7.2 + 0.4;
+          const branchCount = Math.floor((1 - progress) * 24) + 6;
+
+          for (let b = 0; b < branchCount; b++) {
+            const angle = (b / branchCount) * Math.PI * 2 + t * 0.5;
+            const branchLength = maxRadius * (0.85 + Math.random() * 0.3);
+            const branchGeo = new THREE.ConeGeometry(
+              0.85 * (1 - progress * 0.4),
+              branchLength,
+              7,
+            );
+            branchGeo.translate(0, branchLength / 2, 0);
+            branchGeo.rotateX(Math.PI / 2 + 0.22);
+
+            const mat = new THREE.MeshStandardMaterial({
+              color: leafColors[Math.floor(Math.random() * leafColors.length)],
+              roughness: 0.85,
+              flatShading: true,
+            });
+
+            const branch = new THREE.Mesh(branchGeo, mat);
+            branch.position.set(0, y, 0);
+            branch.rotation.y = angle + (Math.random() - 0.5) * 0.2;
+            branch.castShadow = true;
+            branch.receiveShadow = true;
+            treeGroup.add(branch);
+
+            if (Math.random() > 0.3) {
+              const subBranch = branch.clone();
+              subBranch.scale.set(0.7, 0.7, 0.7);
+              subBranch.rotation.y += 0.3;
+              subBranch.rotation.z = 0.15;
+              treeGroup.add(subBranch);
+            }
+          }
+        }
+
+        // 6. Quả châu trang trí
+        const ornamentColors = [
+          0xd90429, 0xffb703, 0x0077b6, 0xe0e1dd, 0x9b5de5,
+        ];
+        const ornamentGeo = new THREE.SphereGeometry(0.32, 20, 20);
+
+        for (let i = 0; i < 95; i++) {
+          const progress = Math.random() * 0.88 + 0.05;
+          const y = 3.8 + progress * 15.8;
+          const radius = (1 - progress) * 6.8 + 0.3;
+          const angle = Math.random() * Math.PI * 2;
+
+          const mat = new THREE.MeshStandardMaterial({
+            color:
+              ornamentColors[Math.floor(Math.random() * ornamentColors.length)],
+            metalness: 0.85,
+            roughness: 0.15,
+          });
+
+          const ball = new THREE.Mesh(ornamentGeo, mat);
+          ball.position.set(
+            Math.cos(angle) * radius,
+            y,
+            Math.sin(angle) * radius,
+          );
+          ball.castShadow = true;
+          treeGroup.add(ball);
+        }
+
+        // 7. Dây đèn LED vàng ấm
+        const fairyLights = [];
+        const lightGeo = new THREE.SphereGeometry(0.11, 8, 8);
+        const totalLights = 220;
+
+        for (let i = 0; i < totalLights; i++) {
+          const progress = i / totalLights;
+          const y = 3.6 + progress * 16.2;
+          const radius = (1 - progress) * 7.1 + 0.35;
+          const angle = progress * Math.PI * 16;
+
+          const mat = new THREE.MeshBasicMaterial({ color: 0xffe599 });
+          const bulb = new THREE.Mesh(lightGeo, mat);
+          bulb.position.set(
+            Math.cos(angle) * radius,
+            y,
+            Math.sin(angle) * radius,
+          );
+          bulb.userData = {
+            phase: Math.random() * Math.PI * 2,
+            speed: 2 + Math.random() * 3,
+          };
+          treeGroup.add(bulb);
+          fairyLights.push(bulb);
+        }
+
+        // 8. Ngôi sao đỉnh cây
+        const starShape = new THREE.Shape();
+        const spikes = 5,
+          outerR = 1.2,
+          innerR = 0.5;
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
+          if (i === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        starShape.closePath();
+
+        const starGeo = new THREE.ExtrudeGeometry(starShape, {
+          depth: 0.3,
+          bevelEnabled: true,
+          bevelThickness: 0.1,
+          bevelSize: 0.1,
+        });
+        starGeo.center();
+        const starMat = new THREE.MeshStandardMaterial({
+          color: 0xffd700,
+          emissive: 0xffaa00,
+          emissiveIntensity: 0.8,
+          metalness: 0.8,
+          roughness: 0.2,
+        });
+        const star = new THREE.Mesh(starGeo, starMat);
+        star.position.y = 20.6;
+        star.rotation.z = Math.PI;
+        treeGroup.add(star);
+
+        // 9. Hộp quà dưới gốc cây
+        function createGift(x, z, w, h, d, boxColor, ribbonColor) {
+          const group = new THREE.Group();
+          const box = new THREE.Mesh(
+            new THREE.BoxGeometry(w, h, d),
+            new THREE.MeshStandardMaterial({ color: boxColor, roughness: 0.6 }),
+          );
+          box.castShadow = true;
+          box.receiveShadow = true;
+          group.add(box);
+
+          const r1 = new THREE.Mesh(
+            new THREE.BoxGeometry(w + 0.06, h + 0.06, d * 0.2),
+            new THREE.MeshStandardMaterial({
+              color: ribbonColor,
+              metalness: 0.5,
+              roughness: 0.3,
+            }),
+          );
+          const r2 = new THREE.Mesh(
+            new THREE.BoxGeometry(w * 0.2, h + 0.06, d + 0.06),
+            new THREE.MeshStandardMaterial({
+              color: ribbonColor,
+              metalness: 0.5,
+              roughness: 0.3,
+            }),
+          );
+          group.add(r1, r2);
+          group.position.set(x, h / 2, z);
+          group.rotation.y = Math.random() * Math.PI;
+          treeGroup.add(group);
+        }
+
+        createGift(-3.2, 2.5, 2.2, 1.8, 2.2, 0xb91c1c, 0xfbbf24);
+        createGift(3.5, 2.0, 2.5, 1.5, 2.0, 0x1d4ed8, 0xf8fafc);
+        createGift(-1.2, 4.2, 1.6, 1.6, 1.6, 0x047857, 0xfbbf24);
+        createGift(1.8, 3.8, 1.9, 1.2, 1.9, 0xd97706, 0xef4444);
+        createGift(-5.2, -2.5, 1.7, 1.3, 1.5, 0x7c3aed, 0xfde047);
+        createGift(5.4, -2, 1.6, 1.5, 1.6, 0xbe123c, 0xffffff);
+        createGift(-3.4, 5, 1.5, 1.2, 1.5, 0x0f766e, 0xfbbf24);
+        createGift(3.7, 5.2, 1.7, 1.4, 1.6, 0x2563eb, 0xfca5a5);
+        createGift(-5.7, 2, 1.4, 1.1, 1.4, 0x9a3412, 0xfef3c7);
+        createGift(5.8, 2.4, 1.6, 1.2, 1.5, 0x6d28d9, 0x67e8f9);
+
+        // 10. Tuyết rơi 3D
+        const snowCount = 1200;
+        const snowGeo = new THREE.BufferGeometry();
+        const snowPos = new Float32Array(snowCount * 3);
+        for (let i = 0; i < snowCount * 3; i += 3) {
+          snowPos[i] = (Math.random() - 0.5) * 60;
+          snowPos[i + 1] = Math.random() * 35;
+          snowPos[i + 2] = (Math.random() - 0.5) * 60;
+        }
+        snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
+        const snowMat = new THREE.PointsMaterial({
+          color: 0xffffff,
+          size: 0.22,
+          transparent: true,
+          opacity: 0.85,
+        });
+        const snowSystem = new THREE.Points(snowGeo, snowMat);
+        scene.add(snowSystem);
+
+        // Vòng lặp chuyển động
+        const clock = new THREE.Clock();
+
+        function animate() {
+          requestAnimationFrame(animate);
+          const elapsed = clock.getElapsedTime();
+          treeGroup.rotation.y = elapsed * ((Math.PI * 2) / 20);
+
+          // Đèn LED nhấp nháy
+          fairyLights.forEach((bulb) => {
+            const intensity =
+              0.5 +
+              0.5 *
+                Math.sin(elapsed * bulb.userData.speed + bulb.userData.phase);
+            bulb.material.color.setHSL(0.11, 1, 0.4 + intensity * 0.45);
+          });
+
+          // Tuyết rơi và quay lại từ trên cao khi chạm mặt đất.
+          const positions = snowSystem.geometry.attributes.position;
+          for (let i = 0; i < snowCount; i++) {
+            positions.array[i * 3 + 1] -= 0.035;
+            if (positions.array[i * 3 + 1] < 0) {
+              positions.array[i * 3 + 1] = 35;
+            }
+          }
+          positions.needsUpdate = true;
+
+          renderer.render(scene, camera);
+        }
+
+        window.addEventListener("resize", function () {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+      };
+    </script>
+  </body>
+</html>
